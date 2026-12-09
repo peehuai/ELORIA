@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELORIA (AURAVYA) — Beyond Borders, Beyond Books</title>
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+  <style>
+    :root {
+      --bg-glass: rgba(14, 19, 34, 0.78);
+      --bg-card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f6ff;
+      --muted: #a6b3d1;
+      --accent: #6ce5c5;
+      --accent-2: #8ea8ff;
+      --gold: #ffd166;
+      --warm: #ff9f68;
+      --danger: #ff6b8b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1020;
+      color: var(--text);
+    }
+
+    /* HUD Overlay Layer */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .glass {
+      pointer-events: auto;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Top Brand & Stats */
+    .brand-bar {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .stat-pill .gold { color: var(--gold); }
+    .stat-pill .teal { color: var(--accent); }
+    .stat-pill .blue { color: var(--accent-2); }
+
+    /* Living Meters */
+    .living-bar {
+      padding: 10px 14px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .meter {
+      min-width: 96px;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .meter-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Timer Card */
+    .timer-card {
+      padding: 12px 16px;
+      min-width: 250px;
+    }
+
+    .timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .timer-display {
+      font-size: 2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #3fd8b4, #5d8cff);
+      color: #07101e;
+      border: none;
+    }
+
+    button.active {
+      border-color: var(--accent);
+      background: rgba(108, 229, 197, 0.18);
+      color: var(--accent);
+    }
+
+    /* Bottom Dock & Drawer */
+    .dock {
+      padding: 8px 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      align-self: center;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .panel {
+      pointer-events: auto;
+      position: fixed;
+      left: 14px;
+      bottom: 72px;
+      width: min(410px, calc(100vw - 28px));
+      max-height: calc(100vh - 180px);
+      overflow-y: auto;
+      padding: 16px;
+      display: none;
+      z-index: 20;
+    }
+
+    .panel.open {
+      display: block;
+    }
+
+    .panel h3 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+
+    .panel p.desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch.selected {
+      border-color: #fff;
+      transform: scale(1.1);
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: rgba(8, 12, 24, 0.8);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      font-family: inherit;
+    }
+
+    .list-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+
+    .list-item strong {
+      display: block;
+      font-size: 0.82rem;
+    }
+
+    .list-item small {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(16, 26, 46, 0.92);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 30;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mindful Reflection Banner */
+    .mindful-quote {
+      font-size: 0.74rem;
+      color: var(--muted);
+      background: rgba(108, 229, 197, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-row">
+      <div class="glass brand-bar">
+        <div>
+          <div class="brand-title">ELORIA · AURAVYA</div>
+          <div class="brand-sub" id="zone-indicator">Zone: Central Sanctuary Plaza</div>
+        </div>
+        <div class="stat-pill">XP <span class="teal" id="stat-xp">120</span></div>
+        <div class="stat-pill">Coins <span class="gold" id="stat-coins">85</span> ELC</div>
+        <div class="stat-pill">Streak <span class="blue" id="stat-streak">3d</span></div>
+        <div class="stat-pill">Focus Log <span class="teal" id="stat-minutes">45m</span></div>
+      </div>
+
+      <div class="glass living-bar">
+        <div class="meter">
+          <div class="meter-label"><span>Energy</span><span id="val-energy">85%</span></div>
+          <div class="meter-track"><div class="meter-fill" id="bar-energy" style="width:85%; background:var(--accent);"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-label"><span>Hunger</span><span id="val-hunger">75%</span></div>
+          <div class="meter-track"><div class="meter-fill" id="bar-hunger" style="width:75%; background:var(--warm);"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-label"><span>Rest</span><span id="val-rest">90%</span></div>
+          <div class="meter-track"><div class="meter-fill" id="bar-rest" style="width:90%; background:var(--accent-2);"></div></div>
+        </div>
+      </div>
+
+      <div class="glass timer-card">
+        <div class="timer-header">
+          <span id="timer-phase">FOCUS CYCLE</span>
+          <span id="timer-goal">Goal: 50m/day</span>
+        </div>
+        <div class="timer-display" id="timer-clock">25:00</div>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button class="primary" id="btn-timer-toggle">Start Focus</button>
+          <button id="btn-timer-reset">Reset</button>
+          <button id="btn-timer-mode">Break Mode</button>
+        </div>
+        <div class="btn-row">
+          <button class="preset-btn active" data-mins="25">25m</button>
+          <button class="preset-btn" data-mins="50">50m</button>
+          <button class="preset-btn" data-mins="1">1m Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawers -->
+    <div class="glass panel" id="panel-avatar">
+      <h3>Global Student Avatar</h3>
+      <p class="desc">Express your identity across cultures, modern styles, and study gear. Your 3D avatar updates live beside you.</p>
+      <div class="field-group">
+        <label class="field-label" for="avatar-name">Display Name & Home Country</label>
+        <input type="text" id="avatar-name" value="Maya · India" maxlength="32" />
+      </div>
+      <div class="field-group">
+        <span class="field-label">Skin Tone</span>
+        <div class="swatch-row" id="skin-swatches"></div>
+      </div>
+      <div class="field-group">
+        <span class="field-label">Outfit Style</span>
+        <div class="btn-row" id="outfit-buttons">
+          <button data-outfit="modern" class="active">Modern Aesthetic</button>
+          <button data-outfit="traditional">Cultural Silk</button>
+          <button data-outfit="streetwear">Campus Streetwear</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <span class="field-label">Cultural / Festival Accent</span>
+        <div class="btn-row" id="accent-buttons">
+          <button data-accent="none" class="active">Classic</button>
+          <button data-accent="sash">Festival Sash</button>
+          <button data-accent="halo">Lantern Crown</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <label><input type="checkbox" id="avatar-glasses" checked /> Scholar Glasses</label>
+      </div>
+    </div>
+
+    <div class="glass panel" id="panel-social">
+      <h3>Cultural Exchange & Study Room</h3>
+      <p class="desc">Study alongside students worldwide. Toggle Quiet Mode to minimize social prompts during deep focus.</p>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button id="btn-quiet-mode">Quiet Study: OFF</button>
+        <button id="btn-rest-dome">Rest in Dome (+Energy/Rest)</button>
+        <button id="btn-cafe-tea">Sip Matcha / Chai (-8 ELC, +Hunger)</button>
+      </div>
+      <div id="peers-list"></div>
+      <div class="field-group" style="margin-top:10px;">
+        <label class="field-label" for="chat-input">Share a Cultural or Study Note</label>
+        <div class="btn-row">
+          <input type="text" id="chat-input" placeholder="e.g., Sharing flashcards on world history..." style="flex:1;" />
+          <button class="primary" id="btn-send-chat">Post</button>
+        </div>
+      </div>
+      <div id="chat-feed"></div>
+    </div>
+
+    <div class="glass panel" id="panel-economy">
+      <h3>Rewards, Shop & UGC Studio</h3>
+      <p class="desc">Earn Eloria Coins (ELC) from completed study cycles. Craft custom UGC props and place them in Eloria.</p>
+      <div id="shop-list"></div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
+      <h3>Create UGC Study Totem</h3>
+      <div class="field-group">
+        <label class="field-label" for="ugc-title">Creation Name</label>
+        <input type="text" id="ugc-title" placeholder="e.g., Kyoto Origami Lamp" maxlength="36" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="ugc-color">Glow Color</label>
+        <select id="ugc-color">
+          <option value="#6ce5c5">Aurora Mint</option>
+          <option value="#ffd166">Solar Amber</option>
+          <option value="#ff8fab">Sakura Rose</option>
+          <option value="#8ea8ff">Celestial Indigo</option>
+        </select>
+      </div>
+      <button class="primary" id="btn-create-ugc">Craft & Spawn in World (15 ELC)</button>
+      <div id="ugc-gallery" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="glass panel" id="panel-mindful">
+      <h3>Anti-Doom-Scrolling & Progress</h3>
+      <p class="desc">Eloria replaces endless feeds with intentional learning milestones, cultural curiosity, and calm reflection.</p>
+      <div class="list-item">
+        <div>
+          <strong>Daily Learning Goal</strong>
+          <small id="goal-progress-text">45 / 50 focused minutes today</small>
+        </div>
+        <span style="color:var(--accent); font-weight:700;" id="goal-pct">90%</span>
+      </div>
+      <div class="list-item">
+        <div>
+          <strong>Cultural Bridge Badge</strong>
+          <small>Connect across countries & study traditions</small>
+        </div>
+        <span style="color:var(--gold); font-weight:700;">Active</span>
+      </div>
+      <div class="mindful-quote" id="mindful-tip">
+        “Deep focus is a gift you give your future self—no infinite scroll needed.”
+      </div>
+    </div>
+
+    <!-- Bottom Dock -->
+    <div class="glass dock">
+      <button class="tp-btn active" data-zone="plaza" data-pos="0 1.6 10" data-rot="0 0 0" data-label="Central Sanctuary Plaza">Plaza</button>
+      <button class="tp-btn" data-zone="dome" data-pos="-11 1.6 0" data-rot="0 90 0" data-label="Peaceful Study Dome">Study Dome</button>
+      <button class="tp-btn" data-zone="village" data-pos="11 1.6 0" data-rot="0 -90 0" data-label="Cultural Village & Café">Cultural Café</button>
+      <button class="tp-btn" data-zone="grove" data-pos="0 1.6 -11" data-rot="0 180 0" data-label="Library & Nature Grove">Nature Grove</button>
+      <div class="dock-sep"></div>
+      <button class="drawer-btn" data-panel="panel-avatar">Avatar</button>
+      <button class="drawer-btn" data-panel="panel-social">Study Room</button>
+      <button class="drawer-btn" data-panel="panel-economy">Shop & UGC</button>
+      <button class="drawer-btn" data-panel="panel-mindful">Mindful Log</button>
+    </div>
+  </div>
+
+  <!-- A-FRAME 3D UNIVERSE -->
+  <a-scene id="eloria-scene" renderer="antialias: true; toneMapping: AgX; colorManagement: true" shadow="type: pcf" background="color: #0d152b">
+    <a-assets></a-assets>
+
+    <!-- Atmospheric Sky & Lighting -->
+    <a-sky color="#101a36"></a-sky>
+    <a-entity light="type: ambient; color: #b8c9ff; intensity: 0.75"></a-entity>
+    <a-entity light="type: directional; color: #fff2d6; intensity: 1.25; castShadow: true" position="12 22 10"></a-entity>
+    <a-entity light="type: point; color: #6ce5c5; intensity: 1.1; distance: 18" position="-11 4 0"></a-entity>
+    <a-entity light="type: point; color: #ffbe76; intensity: 1.1; distance: 18" position="11 4 0"></a-entity>
+
+    <!-- Ground & Pathways -->
+    <a-circle radius="36" rotation="-90 0 0" color="#192842" material="roughness: 0.9"></a-circle>
+    <a-ring radius-inner="5.2" radius-outer="6" rotation="-90 0 0" color="#6ce5c5" material="opacity: 0.45; transparent: true"></a-ring>
+    <!-- Paths to Dome (-X), Café (+X), Grove (-Z) -->
+    <a-plane width="12" height="2.4" rotation="-90 0 0" position="-5.5 0.02 0" color="#273b5e"></a-plane>
+    <a-plane width="12" height="2.4" rotation="-90 0 0" position="5.5 0.02 0" color="#273b5e"></a-plane>
+    <a-plane width="2.4" height="12" rotation="-90 0 0" position="0 0.02 -5.5" color="#273b5e"></a-plane>
+
+    <!-- Central Sanctuary Obelisk / Knowledge Beacon -->
+    <a-entity position="0 0 0">
+      <a-cylinder radius="1.5" height="0.3" color="#2d4269" position="0 0.15 0"></a-cylinder>
+      <a-octahedron radius="0.95" color="#6ce5c5" material="emissive: #268a73; emissiveIntensity: 0.5; metalness: 0.3" position="0 2.1 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 14000; easing: linear"></a-octahedron>
+      <a-text value="ELORIA\nLearn · Connect · Grow" align="center" color="#e8f1ff" position="0 3.5 0" scale="1.2 1.2 1.2"></a-text>
+    </a-entity>
+
+    <!-- 1. STUDY DOME (-11, 0, 0) -->
+    <a-entity id="zone-dome" position="-11 0 0">
+      <a-cylinder radius="5.2" height="0.2" color="#223554" position="0 0.1 0"></a-cylinder>
+      <a-sphere radius="5.2" theta-start="0" theta-length="90" color="#3b6ea5" material="opacity: 0.25; transparent: true; side: double"></a-sphere>
+      <a-text value="STUDY DOME\nDeep Focus Sanctuary" align="center" color="#9ef0d8" position="0 5.6 0" scale="1.2 1.2 1.2"></a-text>
+      <!-- Study Desk & Glowing Book -->
+      <a-box width="2.2" height="0.8" depth="1.1" color="#6e4f3a" position="0 0.5 -1.5"></a-box>
+      <a-box width="0.5" height="0.08" depth="0.38" color="#fff9e6" position="-0.3 0.94 -1.5"></a-box>
+      <a-cylinder radius="0.12" height="0.45" color="#ffd166" material="emissive: #ffaa2b; emissiveIntensity: 0.6" position="0.55 1.12 -1.5"></a-cylinder>
+      <!-- Cushion Ring -->
+      <a-torus radius="2.4" tube="0.16" rotation="90 0 0" color="#8ea8ff" position="0 0.25 0"></a-torus>
+    </a-entity>
+
+    <!-- 2. CULTURAL VILLAGE & CAFÉ (+11, 0, 0) -->
+    <a-entity id="zone-village" position="11 0 0">
+      <a-cylinder radius="5.2" height="0.2" color="#3b2838" position="0 0.1 0"></a-cylinder>
+      <!-- Pagoda / Cultural Pavilion Roof -->
+      <a-cone radius-bottom="5.5" radius-top="0.4" height="2.2" color="#d96b6b" position="0 4.4 0"></a-cone>
+      <a-cylinder radius="4.4" height="3.3" color="#2a223d" material="opacity: 0.35; transparent: true; side: double" position="0 1.75 0"></a-cylinder>
+      <a-text value="CULTURAL VILLAGE & CAFÉ\nGlobal Flavors & Traditions" align="center" color="#ffd166" position="0 5.9 0" scale="1.2 1.2 1.2"></a-text>
+      <!-- Café Counter & Lanterns -->
+      <a-box width="2.8" height="1.0" depth="0.9" color="#8c583a" position="0 0.6 -1.8"></a-box>
+      <a-sphere radius="0.28" color="#ff9f68" material="emissive: #ff7b39; emissiveIntensity: 0.7" position="-1.5 3.1 0"></a-sphere>
+      <a-sphere radius="0.28" color="#6ce5c5" material="emissive: #2ec4b6; emissiveIntensity: 0.7" position="1.5 3.1 0"></a-sphere>
+    </a-entity>
+
+    <!-- 3. LIBRARY & NATURE GROVE (0, 0, -11) -->
+    <a-entity id="zone-grove" position="0 0 -11">
+      <a-cylinder radius="5.2" height="0.2" color="#18382e" position="0 0.1 0"></a-cylinder>
+      <a-text value="LIBRARY & NATURE GROVE\nOpen-Air Knowledge & Calm" align="center" color="#8ef0be" position="0 4.5 0" scale="1.2 1.2 1.2"></a-text>
+      <!-- Stylized Trees & Bookshelf Arch -->
+      <a-cylinder radius="0.22" height="2.2" color="#5c3d28" position="-3.2 1.2 -1.2"></a-cylinder>
+      <a-cone radius-bottom="1.35" radius-top="0.1" height="2.5" color="#2d8a68" position="-3.2 3.1 -1.2"></a-cone>
+      <a-cylinder radius="0.22" height="2.2" color="#5c3d28" position="3.2 1.2 -1.2"></a-cylinder>
+      <a-cone radius-bottom="1.35" radius-top="0.1" height="2.5" color="#3ba37c" position="3.2 3.1 -1.2"></a-cone>
+      <a-box width="2.6" height="2.2" depth="0.45" color="#4a3525" position="0 1.2 -2.6"></a-box>
+      <a-box width="2.2" height="0.25" depth="0.3" color="#6ce5c5" position="0 1.6 -2.35"></a-box>
+    </a-entity>
+
+    <!-- Custom UGC Spawn Container -->
+    <a-entity id="ugc-world-container"></a-entity>
+
+    <!-- Simulated International Study Companions -->
+    <a-entity id="peers-container">
+      <a-entity position="-8.8 0 1.6" rotation="0 65 0">
+        <a-cylinder radius="0.32" height="1.0" color="#5d8cff" position="0 0.9 0"></a-cylinder>
+        <a-sphere radius="0.28" color="#d49b6a" position="0 1.72 0"></a-sphere>
+        <a-text value="Aarav (India)\nStudying Math" align="center" color="#fff" position="0 2.25 0" scale="0.8 0.8 0.8"></a-text>
+      </a-entity>
+      <a-entity position="8.8 0 1.5" rotation="0 -65 0">
+        <a-cylinder radius="0.32" height="1.0" color="#ff8fab" position="0 0.9 0"></a-cylinder>
+        <a-sphere radius="0.28" color="#f5cfa8" position="0 1.72 0"></a-sphere>
+        <a-text value="Hana (Japan)\nCultural Exchange" align="center" color="#fff" position="0 2.25 0" scale="0.8 0.8 0.8"></a-text>
+      </a-entity>
+      <a-entity position="1.8 0 -8.8" rotation="0 15 0">
+        <a-cylinder radius="0.32" height="1.0" color="#ffd166" position="0 0.9 0"></a-cylinder>
+        <a-sphere radius="0.28" color="#b87a4b" position="0 1.72 0"></a-sphere>
+        <a-text value="Lucas (Brazil)\nBiology Notes" align="center" color="#fff" position="0 2.25 0" scale="0.8 0.8 0.8"></a-text>
+      </a-entity>
+    </a-entity>
+
+    <!-- Player Rig + Visible Mirror/Companion Avatar Preview in Front-Left -->
+    <a-entity id="player-rig" position="0 1.6 10" wasd-controls="acceleration: 18">
+      <a-camera look-controls wasd-controls="enabled: false">
+        <a-cursor color="#6ce5c5" fuse="false" scale="0.7 0.7 0.7"></a-cursor>
+      </a-camera>
+    </a-entity>
+
+    <!-- Live Customisable 3D Student Avatar -->
+    <a-entity id="student-avatar" position="2.2 0 7.6" rotation="0 -28 0">
+      <a-cylinder id="av-torso" radius="0.34" height="1.02" color="#6ce5c5" position="0 0.92 0"></a-cylinder>
+      <a-sphere id="av-head" radius="0.29" color="#e0ac7e" position="0 1.76 0"></a-sphere>
+      <a-sphere id="av-hair" radius="0.31" theta-start="0" theta-length="140" color="#1f2438" position="0 1.82 -0.02"></a-sphere>
+      <a-box id="av-glasses" width="0.34" height="0.08" depth="0.06" color="#111827" position="0 1.78 0.27"></a-box>
+      <a-torus id="av-sash" radius="0.38" tube="0.05" rotation="75 0 0" color="#ffd166" position="0 1.05 0" visible="false"></a-torus>
+      <a-torus id="av-halo" radius="0.24" tube="0.03" rotation="90 0 0" color="#ffd166" material="emissive: #ffbe3b; emissiveIntensity: 0.7" position="0 2.22 0" visible="false"></a-torus>
+      <a-text id="av-label" value="Maya · India" align="center" color="#6ce5c5" position="0 2.55 0" scale="0.85 0.85 0.85"></a-text>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    (function () {
+      const state = {
+        xp: 120,
+        coins: 85,
+        streak: 3,
+        focusMinutesToday: 45,
+        dailyGoalMinutes: 50,
+        energy: 85,
+        hunger: 75,
+        rest: 90,
+        timerSeconds: 25 * 60,
+        focusPresetMins: 25,
+        isBreak: false,
+        running: false,
+        quietMode: false,
+        avatar: {
+          name: "Maya · India",
+          skin: "#e0ac7e",
+          outfit: "modern",
+          accent: "none",
+          glasses: true
+        },
+        shopItems: [
+          { id: "desk_lamp", name: "Aurora Desk Lamp", desc: "Boosts Study Dome ambience", cost: 25, owned: false },
+          { id: "world_globe", name: "Cultural Friendship Globe", desc: "Celebrates global study exchange", cost: 40, owned: false },
+          { id: "star_cape", name: "Scholar Star Mantle", desc: "Special prestige badge in Eloria", cost: 60, owned: false }
+        ],
+        ugcItems: [],
+        peers: [
+          { name: "Aarav · Mumbai, India", topic: "Calculus & exam prep", status: "Focusing (25m)" },
+          { name: "Hana · Kyoto, Japan", topic: "Japanese literature & tea break", status: "Cultural Exchange" },
+          { name: "Lucas · São Paulo, Brazil", topic: "Ecology & flashcards", status: "Focusing (50m)" },
+          { name: "Camille · Lyon, France", topic: "European history essay", status: "In Study Dome" }
+        ],
+        chat: [
+          { sender: "Aarav (India)", text: "How do study schedules differ across your schools?" },
+          { sender: "Hana (Japan)", text: "We often group-review before exams—happy to share tips!" }
+        ]
+      };
+
+      const skinTones = ["#f7d6b5", "#e0ac7e", "#c68652", "#8d5524", "#4a2c18"];
+      const outfitColors = { modern: "#6ce5c5", traditional: "#e85d75", streetwear: "#8ea8ff" };
+      const mindfulQuotes = [
+        "“Deep focus is a gift you give your future self—no infinite scroll needed.”",
+        "“Every culture brings a different lens to curiosity. Ask a question today.”",
+        "“Short, honest study blocks beat hours of distracted screen time.”",
+        "“Rest and nourishment keep your mind clear—step into the Dome or Café anytime.”"
+      ];
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function formatClock(sec) {
+        const m = Math.floor(sec / 60).toString().padStart(2, "0");
+        const s = Math.floor(sec % 60).toString().padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      function renderHUD() {
+        document.getElementById("stat-xp").textContent = state.xp;
+        document.getElementById("stat-coins").textContent = state.coins;
+        document.getElementById("stat-streak").textContent = `${state.streak}d`;
+        document.getElementById("stat-minutes").textContent = `${state.focusMinutesToday}m`;
+
+        const clamp = (v) => Math.max(0, Math.min(100, v));
+        state.energy = clamp(state.energy);
+        state.hunger = clamp(state.hunger);
+        state.rest = clamp(state.rest);
+
+        document.getElementById("val-energy").textContent = `${state.energy}%`;
+        document.getElementById("bar-energy").style.width = `${state.energy}%`;
+        document.getElementById("val-hunger").textContent = `${state.hunger}%`;
+        document.getElementById("bar-hunger").style.width = `${state.hunger}%`;
+        document.getElementById("val-rest").textContent = `${state.rest}%`;
+        document.getElementById("bar-rest").style.width = `${state.rest}%`;
+
+        document.getElementById("timer-clock").textContent = formatClock(state.timerSeconds);
+        document.getElementById("timer-phase").textContent = state.isBreak ? "MINDFUL BREAK" : "FOCUS CYCLE";
+        document.getElementById("btn-timer-toggle").textContent = state.running ? "Pause" : "Start Focus";
+
+        const pct = Math.min(100, Math.round((state.focusMinutesToday / state.dailyGoalMinutes) * 100));
+        document.getElementById("goal-progress-text").textContent =
+          `${state.focusMinutesToday} / ${state.dailyGoalMinutes} focused minutes today`;
+        document.getElementById("goal-pct").textContent = `${pct}%`;
+      }
+
+      // Avatar rendering
+      function renderAvatarUIAnd3D() {
+        const swatches = document.getElementById("skin-swatches");
+        swatches.innerHTML = "";
+        skinTones.forEach((hex) => {
+          const b = document.createElement("button");
+          b.className = "swatch" + (state.avatar.skin === hex ? " selected" : "");
+          b.style.background = hex;
+          b.title = "Skin tone";
+          b.addEventListener("click", () => {
+            state.avatar.skin = hex;
+            renderAvatarUIAnd3D();
+          });
+          swatches.appendChild(b);
+        });
+
+        document.getElementById("av-head").setAttribute("color", state.avatar.skin);
+        document.getElementById("av-torso").setAttribute("color", outfitColors[state.avatar.outfit] || "#6ce5c5");
+        document.getElementById("av-sash").setAttribute("visible", state.avatar.accent === "sash");
+        document.getElementById("av-halo").setAttribute("visible", state.avatar.accent === "halo");
+        document.getElementById("av-glasses").setAttribute("visible", state.avatar.glasses);
+        document.getElementById("av-label").setAttribute("value", state.avatar.name || "Student");
+      }
+
+      document.getElementById("avatar-name").addEventListener("input", (e) => {
+        state.avatar.name = e.target.value;
+        document.getElementById("av-label").setAttribute("value", state.avatar.name || "Student");
+      });
+
+      document.querySelectorAll("#outfit-buttons button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#outfit-buttons button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.avatar.outfit = btn.dataset.outfit;
+          renderAvatarUIAnd3D();
+        });
+      });
+
+      document.querySelectorAll("#accent-buttons button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#accent-buttons button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.avatar.accent = btn.dataset.accent;
+          renderAvatarUIAnd3D();
+        });
+      });
+
+      document.getElementById("avatar-glasses").addEventListener("change", (e) => {
+        state.avatar.glasses = e.target.checked;
+        renderAvatarUIAnd3D();
+      });
+
+      // Timer logic
+      function completeSession() {
+        state.running = false;
+        if (!state.isBreak) {
+          const earnedMins = Math.max(1, state.focusPresetMins);
+          const xpGain = earnedMins * 10;
+          const coinGain = Math.max(5, Math.round(earnedMins * 1.5));
+          state.xp += xpGain;
+          state.coins += coinGain;
+          state.focusMinutesToday += earnedMins;
+          state.energy -= 8;
+          state.hunger -= 6;
+          toast(`Session complete! +${xpGain} XP & +${coinGain} ELC`);
+          state.isBreak = true;
+          state.timerSeconds = 5 * 60;
+        } else {
+          state.rest += 12;
+          state.energy += 8;
+          toast("Break finished! Ready for another focused session.");
+          state.isBreak = false;
+          state.timerSeconds = state.focusPresetMins * 60;
+        }
+        renderHUD();
+      }
+
+      setInterval(() => {
+        if (!state.running) return;
+        if (state.timerSeconds > 0) {
+          state.timerSeconds -= 1;
+          renderHUD();
+        } else {
+          completeSession();
+        }
+      }, 1000);
+
+      document.getElementById("btn-timer-toggle").addEventListener("click", () => {
+        state.running = !state.running;
+        renderHUD();
+      });
+
+      document.getElementById("btn-timer-reset").addEventListener("click", () => {
+        state.running = false;
+        state.timerSeconds = (state.isBreak ? 5 : state.focusPresetMins) * 60;
+        renderHUD();
+      });
+
+      document.getElementById("btn-timer-mode").addEventListener("click", () => {
+        state.running = false;
+        state.isBreak = !state.isBreak;
+        state.timerSeconds = (state.isBreak ? 5 : state.focusPresetMins) * 60;
+        renderHUD();
+      });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.focusPresetMins = Number(btn.dataset.mins);
+          state.isBreak = false;
+          state.running = false;
+          state.timerSeconds = state.focusPresetMins * 60;
+          renderHUD();
+        });
+      });
+
+      // Zone Teleportation & Avatar placement
+      function placeAvatarNearPlayer(x, z) {
+        const av = document.getElementById("student-avatar");
+        av.setAttribute("position", `${x} 0 ${z}`);
+      }
+
+      document.querySelectorAll(".tp-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tp-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const rig = document.getElementById("player-rig");
+          rig.setAttribute("position", btn.dataset.pos);
+          rig.setAttribute("rotation", btn.dataset.rot);
+          document.getElementById("zone-indicator").textContent = `Zone: ${btn.dataset.label}`;
+
+          const [px, , pz] = btn.dataset.pos.split(" ").map(Number);
+          placeAvatarNearPlayer(px + 2.0, pz - 2.2);
+          toast(`Entered ${btn.dataset.label}`);
+        });
+      });
+
+      // Drawer switching
+      document.querySelectorAll(".drawer-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.dataset.panel;
+          const panel = document.getElementById(targetId);
+          const alreadyOpen = panel.classList.contains("open");
+          document.querySelectorAll(".panel").forEach((p) => p.classList.remove("open"));
+          document.querySelectorAll(".drawer-btn").forEach((b) => b.classList.remove("active"));
+          if (!alreadyOpen) {
+            panel.classList.add("open");
+            btn.classList.add("active");
+          }
+        });
+      });
+
+      // Social & Virtual Living
+      function renderSocial() {
+        const peersEl = document.getElementById("peers-list");
+        peersEl.innerHTML = "";
+        state.peers.forEach((p) => {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `<div><strong>${p.name}</strong><small>${p.topic}</small></div><span style="color:var(--accent); font-size:0.72rem;">${state.quietMode ? "Quiet" : p.status}</span>`;
+          peersEl.appendChild(row);
+        });
+
+        const chatEl = document.getElementById("chat-feed");
+        chatEl.innerHTML = "";
+        if (state.quietMode) {
+          chatEl.innerHTML = `<div class="mindful-quote">Quiet Study Mode is ON—social chat is paused for calm concentration.</div>`;
+          return;
+        }
+        state.chat.slice(-4).forEach((c) => {
+          const div = document.createElement("div");
+          div.className = "list-item";
+          div.innerHTML = `<div><strong>${c.sender}</strong><small>${c.text}</small></div>`;
+          chatEl.appendChild(div);
+        });
+      }
+
+      document.getElementById("btn-quiet-mode").addEventListener("click", (e) => {
+        state.quietMode = !state.quietMode;
+        e.target.textContent = `Quiet Study: ${state.quietMode ? "ON" : "OFF"}`;
+        e.target.classList.toggle("active", state.quietMode);
+        document.getElementById("peers-container").setAttribute("visible", !state.quietMode);
+        renderSocial();
+      });
+
+      document.getElementById("btn-rest-dome").addEventListener("click", () => {
+        state.rest += 15;
+        state.energy += 12;
+        state.xp += 10;
+        renderHUD();
+        toast("Recharged in the Study Dome (+15 Rest, +12 Energy, +10 XP)");
+      });
+
+      document.getElementById("btn-cafe-tea").addEventListener("click", () => {
+        if (state.coins < 8) {
+          toast("Need 8 ELC—complete a study session to earn more!");
+          return;
+        }
+        state.coins -= 8;
+        state.hunger += 20;
+        state.energy += 6;
+        renderHUD();
+        toast("Enjoyed a warm cup at the Cultural Café (+20 Hunger)");
+      });
+
+      document.getElementById("btn-send-chat").addEventListener("click", () => {
+        const input = document.getElementById("chat-input");
+        const val = input.value.trim();
+        if (!val) return;
+        state.chat.push({ sender: state.avatar.name || "You", text: val });
+        input.value = "";
+        state.xp += 5;
+        renderHUD();
+        renderSocial();
+        toast("Shared with the study room (+5 XP)");
+      });
+
+      // Shop & UGC
+      function renderShopAndUGC() {
+        const shopEl = document.getElementById("shop-list");
+        shopEl.innerHTML = "";
+        state.shopItems.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          const btnHtml = item.owned
+            ? `<span style="color:var(--accent); font-weight:700;">Owned</span>`
+            : `<button data-buy="${item.id}">${item.cost} ELC</button>`;
+          row.innerHTML = `<div><strong>${item.name}</strong><small>${item.desc}</small></div>${btnHtml}`;
+          shopEl.appendChild(row);
+        });
+
+        shopEl.querySelectorAll("button[data-buy]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const item = state.shopItems.find((i) => i.id === btn.dataset.buy);
+            if (!item || item.owned) return;
+            if (state.coins < item.cost) {
+              toast("Not enough ELC yet—finish a focus cycle to earn coins!");
+              return;
+            }
+            state.coins -= item.cost;
+            item.owned = true;
+            state.xp += 25;
+            renderHUD();
+            renderShopAndUGC();
+            toast(`Unlocked ${item.name}! (+25 XP)`);
+          });
+        });
+
+        const galEl = document.getElementById("ugc-gallery");
+        galEl.innerHTML = "";
+        state.ugcItems.forEach((u) => {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `<div><strong>UGC: ${u.title}</strong><small>Placed in Eloria</small></div><span style="color:${u.color};">●</span>`;
+          galEl.appendChild(row);
+        });
+      }
+
+      document.getElementById("btn-create-ugc").addEventListener("click", () => {
+        if (state.coins < 15) {
+          toast("Crafting a UGC totem costs 15 ELC.");
+          return;
+        }
+        const titleInput = document.getElementById("ugc-title");
+        const title = titleInput.value.trim() || `Creator Totem #${state.ugcItems.length + 1}`;
+        const color = document.getElementById("ugc-color").value;
+
+        state.coins -= 15;
+        state.xp += 30;
+        state.ugcItems.push({ title, color });
+        titleInput.value = "";
+
+        // Spawn 3D totem in front-right of central plaza
+        const idx = state.ugcItems.length;
+        const x = ((idx % 4) - 1.5) * 2.2;
+        const z = 4.2 - Math.floor(idx / 4) * 1.6;
+        const container = document.getElementById("ugc-world-container");
+        const totem = document.createElement("a-entity");
+        totem.setAttribute("position", `${x} 0 ${z}`);
+        totem.innerHTML = `
+          <a-cylinder radius="0.22" height="1.1" color="#2b3a55" position="0 0.55 0"></a-cylinder>
+          <a-octahedron radius="0.32" color="${color}" material="emissive: ${color}; emissiveIntensity: 0.65" position="0 1.45 0"></a-octahedron>
+          <a-text value="${title}" align="center" color="#ffffff" position="0 1.95 0" scale="0.65 0.65 0.65"></a-text>
+        `;
+        container.appendChild(totem);
+
+        renderHUD();
+        renderShopAndUGC();
+        toast(`Created "${title}" in 3D! (+30 XP)`);
+      });
+
+      // Cycle mindful reflection
+      let quoteIdx = 0;
+      setInterval(() => {
+        quoteIdx = (quoteIdx + 1) % mindfulQuotes.length;
+        document.getElementById("mindful-tip").textContent = mindfulQuotes[quoteIdx];
+      }, 15000);
+
+      renderHUD();
+      renderAvatarUIAnd3D();
+      renderSocial();
+      renderShopAndUGC();
+    })();
+  </script>
+</body>
+</html>
